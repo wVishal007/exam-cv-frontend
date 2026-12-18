@@ -47,17 +47,11 @@ describe("Landing", () => {
     vi.mocked(fetchTemplates).mockResolvedValue(templates as never);
     renderLanding();
 
-    expect(
-      screen.getByRole("heading", { name: /second pass your résumé/i })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Upload your PDF/)).toBeInTheDocument();
+    expect(screen.getByText(/Upload your resume/)).toBeInTheDocument();
     expect(screen.getByText(/Read the report/)).toBeInTheDocument();
-    expect(screen.getByText(/Pick a template/)).toBeInTheDocument();
-    expect(screen.getByText(/How the AI actually helps/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /second pair of eyes/i })
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Reads it like a recruiter/)).toBeInTheDocument();
+    expect(screen.getByText(/Download a rewrite/)).toBeInTheDocument();
+    expect(screen.getByText(/The path is short/)).toBeInTheDocument();
+    expect(screen.getByText(/Three steps from upload to a document you can send/)).toBeInTheDocument();
   });
 
   it("draws the live template gallery for anonymous visitors", async () => {
@@ -67,15 +61,11 @@ describe("Landing", () => {
     expect(await screen.findByText("Modern")).toBeInTheDocument();
     expect(screen.getByText("Classic")).toBeInTheDocument();
     expect(
-      screen.getByAltText("Preview of the Modern template")
+      screen.getByAltText("Modern template preview")
     ).toBeInTheDocument();
-    // Anonymous visitors get the sign-in CTA.
+    // Anonymous visitors get the signup CTA.
     expect(
-      screen.getByRole("link", { name: "Analyze your résumé" })
-    ).toBeInTheDocument();
-    // ... and a nudge toward the workspace.
-    expect(
-      screen.getByText(/Signing in takes you straight to your workspace/)
+      screen.getByRole("link", { name: /Analyze my resume/ })
     ).toBeInTheDocument();
   });
 
@@ -97,14 +87,22 @@ describe("Landing", () => {
     renderLanding();
 
     // Hero + trust-note CTA both point a signed-in visitor into the app.
-    const cta = await screen.findAllByRole("link", { name: "Open your workspace" });
+    const cta = await screen.findAllByRole("link", { name: /Open workspace/ });
     expect(cta.length).toBeGreaterThan(0);
     expect(
-      screen.queryByRole("link", { name: "Analyze your résumé" })
+      screen.queryByRole("link", { name: /Analyze my resume/ })
     ).not.toBeInTheDocument();
-    // Signed-in visitors already see the workspace CTA; no extra nudge needed.
+  });
+
+  it("shows a clearly labeled illustrative report beside the hero", () => {
+    vi.mocked(fetchTemplates).mockResolvedValue([]);
+    renderLanding();
+
+    expect(screen.getByText(/Illustrative report/)).toBeInTheDocument();
+    expect(screen.getByText("ATS score")).toBeInTheDocument();
+    expect(screen.getByText("Job match")).toBeInTheDocument();
     expect(
-      screen.queryByText(/Signing in takes you straight to your workspace/)
-    ).not.toBeInTheDocument();
+      screen.getByText(/Choose a LaTeX template and export a clean PDF/)
+    ).toBeInTheDocument();
   });
 });

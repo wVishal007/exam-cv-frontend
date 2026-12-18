@@ -64,7 +64,7 @@ describe("RequireAuth", () => {
     renderGuarded("/app/analyze");
 
     expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(screen.getByText("Loading your workspace…")).toBeInTheDocument();
+    expect(screen.getByText("Loading your workspace...")).toBeInTheDocument();
   });
 
   it("renders children once authentication succeeds", async () => {

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- Provider and hook are intentionally colocated. */
 import {
   createContext,
   useContext,
@@ -9,7 +10,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchProfile } from "../api/auth";
+import { fetchProfile, logoutUser } from "../api/auth";
 import { purgeAccountData } from "../lib/accountData";
 import type { User } from "../types";
 
@@ -26,13 +27,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [hasToken, setHasToken] = useState<boolean>(
-    !!localStorage.getItem("access_token")
-  );
+  const [hasToken, setHasToken] = useState<boolean>(!!localStorage.getItem("access_token"));
 
-  // Set once the first 401 has been processed so parallel failed requests
-  // (profile + history + templates all firing at once on app load) don't each
-  // trigger a navigation. Reset on the next successful sign-in.
+  // Prevent parallel unauthorized handlers from navigating multiple times.
   const expiredRef = useRef(false);
 
   const { data: user, isLoading, error } = useQuery({
@@ -43,10 +40,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
 
-  // The axios interceptor clears localStorage on a 401 but cannot reach React
-  // state, which used to leave `hasToken` true while the profile query failed.
-  // The result was a user stranded on a protected page with no way to sign out.
-  // Derive auth from the 401 instead of syncing it into state.
   const isUnauthorized =
     !!error &&
     typeof error === "object" &&
@@ -57,8 +50,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isUnauthorized) return;
-    // Tokens are already gone (cleared by the interceptor); drop the cached
-    // profile so it cannot be served on the next sign-in.
     queryClient.removeQueries({ queryKey: ["profile"] });
   }, [isUnauthorized, queryClient]);
 
@@ -68,12 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     function handleUnauthorized() {
       if (expiredRef.current) return;
       expiredRef.current = true;
-
       purgeAccountData(queryClient);
       setHasToken(false);
-
-      // No refresh endpoint exists (deliberately — this is a single-token
-      // design). The session is simply over; tell the login page why.
       navigate("/login", { replace: true, state: { reason: "expired" } });
     }
 
@@ -93,12 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         expiredRef.current = false;
       },
       logout: () => {
+        const refresh = localStorage.getItem("refresh_token");
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         setHasToken(false);
-        // Drop cached rows, otherwise signing in as a different account in the
-        // same tab serves the previous user's data.
         purgeAccountData(queryClient);
+        // Best-effort server-side revocation; local logout is the source of truth.
+        if (refresh) {
+          void logoutUser({ refresh_token: refresh }).catch(() => undefined);
+        }
       },
     }),
     [user, isAuthenticated, hasToken, isLoading, isUnauthorized, queryClient]

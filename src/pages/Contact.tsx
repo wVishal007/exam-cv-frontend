@@ -34,7 +34,7 @@ export function Contact() {
         systems.
       </p>
 
-      <Card className="soft-sm">
+      <Card>
         <CardBody className="flex flex-col gap-5">
           <div>
             <p className="font-serif text-xl font-semibold tracking-tight">
@@ -69,7 +69,7 @@ export function Contact() {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="soft-sm inline-flex items-center gap-1.5 rounded-lg border border-transparent bg-card px-3 py-1.5 text-xs font-medium text-ink transition-all hover:soft-hover active:soft-inset-sm dark:text-ink-dark"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-line-strong bg-card px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent dark:border-line-strong-dark dark:text-ink-dark dark:hover:border-accent-dark dark:hover:text-accent-dark"
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {label}

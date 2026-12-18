@@ -5,8 +5,10 @@ React 19 + TypeScript + Vite + Tailwind CSS v4 single-page app for the
 
 Public pages:
 
-- **Landing** (`/`) — hero, how-it-works, AI section, live template gallery, trust note
-- **Login** (`/login`), **Register** (`/register`)
+- **Landing** (`/`) — split hero with a sample report preview, how-it-works, AI
+  section, live template gallery, trust note
+- **Login** (`/login`), **Register** (`/register`) — public header + footer with a
+  split brand panel and form
 - **Privacy** (`/privacy`), **Terms** (`/terms`), **Contact** (`/contact`) — linked from the footer
 
 Signed-in workspace under `/app/*` (redirects to `/login` when the session
@@ -63,3 +65,6 @@ tests/             # Vitest + Testing Library suites, testUtils + probes helpers
 
 Styling tokens live in `src/index.css` under Tailwind v4's `@theme`; there is no
 `tailwind.config.js`. Dark mode is the `.dark` class toggled by `ThemeContext`.
+The surface system is "soft but defined": soft shadows **plus** a
+`--color-line-strong` hairline on controls and panels so boundaries clear WCAG
+1.4.11 — see the Design section of FRONTEND_NOTES.md.

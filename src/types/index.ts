@@ -1,13 +1,22 @@
 /**
- * GET /my/profile returns only `{ "user_id": <int> }` — no name, no email.
+ * GET /my/profile and /auth/me return `{ "user_id": <int>, "credit_entitlement": "unlimited" | "metered", "available_credits": <int> | null }`.
  */
 export interface User {
   user_id: number;
+  credit_entitlement: "unlimited" | "metered";
+  available_credits: number | null;
 }
 
 export interface AuthTokens {
   access_token: string;
   refresh_token: string;
+  token_type?: string;
+}
+
+export interface AuthMessageResponse {
+  message: string;
+  success: boolean;
+  email_verification_required?: boolean;
 }
 
 /**
@@ -18,6 +27,8 @@ export interface AuthTokens {
  */
 export interface ResumeAnalysis {
   resume_id: number;
+  analysis_id: number;
+  has_job_description: boolean;
 
   ats_score: number;
   feedback: string;
@@ -34,7 +45,11 @@ export interface ResumeAnalysis {
 export interface RewriteResult {
   new_resume_id: number;
   resume_id: number;
+  analysis_id: number;
+  analysis_reused: boolean;
+  has_job_description: boolean;
 
+  /** Points at the generated row, not the source resume row. */
   pdf_url: string;
   preview_img_url: string | null;
 
@@ -91,4 +106,22 @@ export interface TemplateOption {
   template_id: number;
   name: string;
   preview_img: string;
+}
+
+/** Response of POST /deep_match. */
+export interface DeepMatchResult {
+  analysis_id: number | null;
+  resume_id: number | null;
+  has_job_description: boolean;
+  analysis_match_score: number;
+  job_analysis_feedback: string;
+  matching_keywords: string[];
+  missing_keywords: string[];
+  weakly_demonstrated_keywords: string[];
+  do_not_add_without_evidence: string[];
+  key_strengths: string[];
+  high_priority_issues: string[];
+  medium_priority_issues: string[];
+  low_priority_issues: string[];
+  recommended_positioning: string;
 }

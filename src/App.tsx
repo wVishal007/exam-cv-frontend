@@ -10,6 +10,9 @@ import { AppLayout } from "./components/layout/AppLayout";
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
+import { VerifyEmail } from "./pages/VerifyEmail";
+import { ForgotPassword } from "./pages/ForgotPassword";
+import { ResetPassword } from "./pages/ResetPassword";
 import { Privacy } from "./pages/Privacy";
 import { Terms } from "./pages/Terms";
 import { Contact } from "./pages/Contact";
@@ -26,45 +29,27 @@ export default function App() {
           <AuthProvider>
             <ScrollToTop />
             <Routes>
-              {/* Public marketing page */}
               <Route path="/" element={<Landing />} />
 
-              {/* Public legal & info pages */}
+              <Route element={<RedirectIfAuthed />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </Route>
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
               <Route path="/contact" element={<Contact />} />
 
-              {/* Public auth pages, skipped if already signed in */}
-              <Route
-                path="/login"
-                element={
-                  <RedirectIfAuthed>
-                    <Login />
-                  </RedirectIfAuthed>
-                }
-              />
-              <Route
-                path="/register"
-                element={
-                  <RedirectIfAuthed>
-                    <Register />
-                  </RedirectIfAuthed>
-                }
-              />
-
-              {/* Authenticated workspace, all under /app */}
-              <Route
-                path="/app"
-                element={
-                  <RequireAuth>
-                    <AppLayout />
-                  </RequireAuth>
-                }
-              >
-                <Route index element={<Navigate to="/app/analyze" replace />} />
-                <Route path="analyze" element={<Analyze />} />
-                <Route path="rewrite" element={<Rewrite />} />
-                <Route path="history" element={<History />} />
+              <Route element={<RequireAuth />}>
+                <Route path="/app" element={<AppLayout />}>
+                  <Route index element={<Navigate to="analyze" replace />} />
+                  <Route path="analyze" element={<Analyze />} />
+                  <Route path="rewrite" element={<Rewrite />} />
+                  <Route path="history" element={<History />} />
+                </Route>
               </Route>
 
               <Route path="*" element={<NotFound />} />

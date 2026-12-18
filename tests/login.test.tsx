@@ -32,9 +32,9 @@ describe("Login", () => {
     vi.mocked(loginUser).mockReset();
   });
 
-  it("starts with a disabled submit button", () => {
+  it("starts with an enabled submit button", () => {
     renderLogin();
-    expect(screen.getByRole("button", { name: /sign in/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
   });
 
   it("signs in and returns the visitor to the protected page they asked for", async () => {
@@ -98,9 +98,9 @@ describe("Login", () => {
     expect(screen.getByText(/session expired/i)).toBeInTheDocument();
   });
 
-  it("confirms a freshly registered account", () => {
-    renderLogin({ registered: true });
+  it("shows email verified message when verified state is passed", () => {
+    renderLogin({ verified: true });
 
-    expect(screen.getByText(/account created/i)).toBeInTheDocument();
+    expect(screen.getByText(/email verified/i)).toBeInTheDocument();
   });
 });

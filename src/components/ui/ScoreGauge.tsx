@@ -4,52 +4,50 @@ interface ScoreGaugeProps {
   size?: number;
 }
 
-export function ScoreGauge({ score, label, size = 128 }: ScoreGaugeProps) {
-  const radius = size / 2 - 6;
-  const circumference = 2 * Math.PI * radius;
+function statusFor(score: number): { word: string; tone: "good" | "warn" } {
+  if (score >= 80) return { word: "Strong", tone: "good" };
+  if (score >= 60) return { word: "Good", tone: "good" };
+  return { word: "Needs work", tone: "warn" };
+}
 
-  // A non-finite score (e.g. reading a field the API never sent) previously
-  // produced NaN here, which rendered as an empty ring with no number. Fall
-  // back to an empty track so the gauge still reads as "not scored".
+/** A ruled score box: the number is the mark, not a decorative gauge. */
+export function ScoreGauge({ score, label, size = 128 }: ScoreGaugeProps) {
   const isValid = Number.isFinite(score);
   const clamped = isValid ? Math.min(100, Math.max(0, score)) : 0;
-  const offset = circumference - (clamped / 100) * circumference;
+  const status = isValid ? statusFor(clamped) : null;
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            strokeWidth={4}
-            className="stroke-muted/80 dark:stroke-muted"
-          />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            strokeWidth={4}
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            className="stroke-accent transition-[stroke-dashoffset] duration-700 ease-out dark:stroke-accent-dark"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
+    <div className="flex min-w-0 flex-col gap-2" style={{ maxWidth: size }}>
+      <div
+        className="flex items-end justify-between gap-3 border-b-2 border-ink/80 pb-1.5 dark:border-ink-dark/80"
+        role="img"
+        aria-label={
+          isValid
+            ? `${label}: ${score} out of 100, ${status?.word}`
+            : `${label}: not scored`
+        }
+      >
+        <span className="font-serif text-4xl font-semibold leading-none tabular-nums text-ink dark:text-ink-dark">
+          {isValid ? score : "?"}
+        </span>
+        {status && (
           <span
-            className="font-mono text-3xl font-medium tabular-nums"
-            role="img"
-            aria-label={isValid ? `${label}: ${score} out of 100` : `${label}: not scored`}
+            className={`text-xs font-semibold ${
+              status.tone === "warn"
+                ? "text-danger dark:text-danger-dark"
+                : "text-accent dark:text-accent-dark"
+            }`}
           >
-            {isValid ? score : "—"}
+            {status.word}
           </span>
-        </div>
+        )}
       </div>
-      <span className="text-xs text-ink-muted dark:text-ink-muted-dark">{label}</span>
+      <div className={`score-track ${status?.tone === "warn" ? "warn" : ""}`}>
+        <span className="score-fill" style={{ width: `${clamped}%` }} />
+      </div>
+      <span className="text-xs font-medium text-ink-muted dark:text-ink-muted-dark">
+        {label}
+      </span>
     </div>
   );
 }

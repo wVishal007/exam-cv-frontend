@@ -1,12 +1,12 @@
 import { useState } from "react";
-
 import { useAnalyzeResume } from "@/hooks/useResume";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getErrorMessage } from "@/lib/axios";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ResumeUploadForm } from "@/components/ResumeUploadForm";
 import { AnalysisReport } from "@/components/AnalysisReport";
-import { Card } from "@/components/ui/Card";
+import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
+import { LongTaskProgress } from "@/components/ui/LongTaskProgress";
 
 export function Analyze() {
   const [file, setFile] = useState<File | null>(null);
@@ -26,56 +26,65 @@ export function Analyze() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="page-enter flex flex-col gap-7">
       <PageHeader
-        title="Analyze your résumé"
-        description="Upload a PDF to get an ATS score, section-by-section feedback, and a match rating against a job description."
+        title="Analyze a resume"
+        description="Upload a PDF to see how an ATS reads it, how it matches a role, and what to fix before sending."
       />
 
-      <div className="grid gap-6 md:grid-cols-[1fr_1.3fr]">
-        <Card>
-          <div className="px-6 py-5">
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,390px)_minmax(0,1fr)] lg:items-start">
+        <Card className="border-t-4 border-t-ink dark:border-t-ink-dark">
+          <CardHeader>
+            <CardTitle>Start the review</CardTitle>
+            <CardDescription>Your file is used to generate the report.</CardDescription>
+          </CardHeader>
+          <CardBody>
             <ResumeUploadForm
               file={file}
               onFileSelect={setFile}
               jobDescription={jobDescription}
               onJobDescriptionChange={setJobDescription}
-              submitLabel={mutation.isPending ? "Analyzing…" : "Run analysis"}
+              submitLabel={mutation.isPending ? "Analyzing..." : "Analyze resume"}
               onSubmit={handleAnalyze}
               loading={mutation.isPending}
               error={error}
             />
-          </div>
+            <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted dark:text-ink-muted-dark">
+              <span className="inline-flex items-center gap-1 rounded-sm border border-accent bg-accent-soft px-2 py-0.5 font-medium text-accent dark:border-accent-dark dark:bg-accent-soft-dark dark:text-accent-dark">
+                Beta
+              </span>
+              <span>Unlimited credits during beta — analyze, rewrite, and run Deep Match without credit limits.</span>
+            </div>
+          </CardBody>
         </Card>
 
-        <div>
-          {mutation.data ? (
-            <AnalysisReport analysis={mutation.data} />
-          ) : mutation.isPending ? (
-            // The LLM round-trip is slow; without this the panel sat on the
-            // "report appears here" placeholder for the whole duration.
-            <Card
-              className="soft-inset-sm flex h-full min-h-[280px] items-center justify-center rounded-xl border border-dashed border-line/80"
-              role="status"
-              aria-live="polite"
-            >
-              <div className="text-center">
-                <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-accent/20 border-t-accent dark:border-accent-dark/20 dark:border-t-accent-dark" />
-                <p className="text-sm text-ink dark:text-ink-dark">
-                  Reading your résumé…
-                </p>
-                <p className="mt-1 text-xs text-ink-muted dark:text-ink-muted-dark">
-                  Scoring, feedback and job match usually take under a minute.
-                </p>
-              </div>
-            </Card>
-          ) : (
-            <Card className="soft-inset-sm flex h-full min-h-[280px] items-center justify-center rounded-xl border border-dashed border-line/80">
-              <p className="max-w-[220px] text-center text-sm text-ink-muted dark:text-ink-muted-dark">
-                Your report appears here once you run an analysis.
-              </p>
-            </Card>
-          )}
+        <div className="min-w-0">
+          <div className="mb-4 flex items-end justify-between gap-4 border-b border-line pb-3 dark:border-line-dark">
+            <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink dark:text-ink-dark">
+              Resume report
+            </h2>
+            {mutation.data?.resume_id && (
+              <span className="text-xs tabular-nums text-ink-muted dark:text-ink-muted-dark">
+                ID {mutation.data.resume_id}
+              </span>
+            )}
+          </div>
+
+          <Card className="min-h-[420px]">
+            <CardBody className="p-6 sm:p-7">
+              {mutation.isPending ? (
+                <LongTaskProgress
+                  active={mutation.isPending}
+                  title="Analyzing your resume"
+                  description="Reading the PDF, checking ATS signals, and comparing it with the job description."
+                  estimatedSeconds={26}
+                  className="mx-auto mt-10 max-w-md"
+                />
+              ) : (
+                <AnalysisReport result={mutation.data} />
+              )}
+            </CardBody>
+          </Card>
         </div>
       </div>
     </div>

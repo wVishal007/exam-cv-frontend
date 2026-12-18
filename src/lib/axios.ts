@@ -1,10 +1,41 @@
-import axios from "axios";
+import axios, { type AxiosRequestConfig } from "axios";
 
 export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 export const api = axios.create({
   baseURL: BASE_URL,
 });
+
+type RetriableRequestConfig = AxiosRequestConfig & { _retry?: boolean };
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = localStorage.getItem("refresh_token");
+  if (!refreshToken) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post<{ access_token: string; refresh_token: string }>(`${BASE_URL}/auth/refresh`, {
+        refresh_token: refreshToken,
+      })
+      .then(({ data }) => {
+        localStorage.setItem("access_token", data.access_token);
+        localStorage.setItem("refresh_token", data.refresh_token);
+        return data.access_token;
+      })
+      .catch(() => {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+        return null;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("access_token");
@@ -16,25 +47,45 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      // Sign-in itself returns 401 on bad credentials; never treat that as a
-      // session expiry. Anything else carrying a Bearer token that 401s means
-      // the session is gone.
-      const url: string = error.config?.url ?? "";
-      const isAuthRequest = url.includes("/login/user") || url.includes("/add/user");
+  async (error) => {
+    const status = error.response?.status;
+    const originalRequest = (error.config ?? {}) as RetriableRequestConfig;
+    const url: string = originalRequest.url ?? "";
+    const isAuthRequest =
+      url.includes("/login") ||
+      url.includes("/register") ||
+      url.includes("/add/user") ||
+      url.includes("/verify-email") ||
+      url.includes("/resend-verification-otp") ||
+      url.includes("/forgot-password") ||
+      url.includes("/reset-password") ||
+      url.includes("/auth/refresh");
 
-      if (!isAuthRequest) {
-        if (localStorage.getItem("access_token")) {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
-        }
-
-        // The interceptor can't reach React state, so it pokes the AuthProvider
-        // through a window event instead (see context/AuthContext.tsx).
-        window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+    if (status === 401 && !isAuthRequest && !originalRequest._retry) {
+      originalRequest._retry = true;
+      const newAccessToken = await refreshAccessToken();
+      if (newAccessToken) {
+        originalRequest.headers = {
+          ...(originalRequest.headers ?? {}),
+          Authorization: `Bearer ${newAccessToken}`,
+        };
+        return api(originalRequest);
       }
+
+      if (localStorage.getItem("access_token") || localStorage.getItem("refresh_token")) {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
+      }
+      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+      return Promise.reject(error);
     }
+
+    if (status === 401 && !isAuthRequest && originalRequest._retry) {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      window.dispatchEvent(new CustomEvent("auth:unauthorized"));
+    }
+
     return Promise.reject(error);
   }
 );
@@ -51,15 +102,6 @@ interface FastApiErrorBody {
 
 /**
  * Best-effort human-readable message for a failed request.
- *
- * Two wrinkles this absorbs:
- *  1. FastAPI reports errors as `{ detail: "..." }`, or for 422s as
- *     `{ detail: [{ loc, msg, type }, ...] }`. Both are flattened to prose.
- *  2. Blob requests (the generated-resume PDF) receive their error body as a
- *     Blob, so `detail` has to be read asynchronously before it can be used.
- *
- * Never throws — falls back to `fallback` whenever a real message can't be
- * recovered, so callers can render it unconditionally.
  */
 export async function getErrorMessage(
   error: unknown,

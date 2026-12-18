@@ -41,7 +41,7 @@ export function useRewriteHistory() {
 
 export function useGeneratedResumePdf() {
   return useMutation({
-    mutationFn: (resumeId: number) => getGeneratedResumePdf(resumeId),
+    mutationFn: (newResumeId: number) => getGeneratedResumePdf(newResumeId),
   });
 }
 

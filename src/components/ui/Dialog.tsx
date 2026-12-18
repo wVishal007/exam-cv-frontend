@@ -16,7 +16,7 @@ export const DialogOverlay = forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-ink/40 data-[state=open]:animate-[overlayIn_0.2s_ease-out] data-[state=closed]:animate-[overlayOut_0.1s_ease-in] dark:bg-black/60",
+      "fixed inset-0 z-50 bg-ink/45 data-[state=open]:animate-[overlayIn_0.2s_ease-out] data-[state=closed]:animate-[overlayOut_0.1s_ease-in] dark:bg-ink/75",
       className
     )}
     {...props}
@@ -33,14 +33,14 @@ export const DialogContent = forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "soft fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-line/70 bg-card p-6 dark:border-line-dark/70 dark:bg-card",
+        "fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-sm border border-line-strong bg-surface-raised p-6 dark:border-line-strong-dark dark:bg-surface-raised-dark",
         "data-[state=open]:animate-[contentIn_0.2s_ease-out] data-[state=closed]:animate-[contentOut_0.1s_ease-in]",
         className
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-muted/60 hover:text-ink dark:text-ink-muted-dark dark:hover:text-ink-dark">
+      <DialogPrimitive.Close className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-muted hover:text-ink dark:text-ink-muted-dark dark:hover:bg-muted-dark dark:hover:text-ink-dark">
         <X className="h-4 w-4" aria-hidden="true" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

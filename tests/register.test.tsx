@@ -19,14 +19,14 @@ function renderRegister() {
   return renderApp(
     <Routes>
       <Route path="/register" element={<Register />} />
-      <Route path="/login" element={<StateProbe />} />
+      <Route path="/verify-email" element={<StateProbe />} />
     </Routes>,
     { route: "/register" }
   );
 }
 
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText("Full name"), "Ada Lovelace");
+  await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
   await user.type(screen.getByLabelText("Email"), "ada@example.com");
   await user.type(screen.getByLabelText("Password"), "correct-horse");
 }
@@ -36,22 +36,22 @@ describe("Register", () => {
     vi.mocked(registerUser).mockReset();
   });
 
-  it("blocks submission while required fields are empty", () => {
+  it("shows the submit button when fields are empty", () => {
     renderRegister();
-    expect(screen.getByRole("button", { name: /create account/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument();
   });
 
   it("rejects a mismatched confirmation password", async () => {
     const user = userEvent.setup();
     renderRegister();
 
-    await user.type(screen.getByLabelText("Full name"), "Ada Lovelace");
+    await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
     await user.type(screen.getByLabelText("Password"), "correct-horse");
     await user.type(screen.getByLabelText("Confirm password"), "something-else");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /create account/i })).toBeDisabled();
   });
 
   it("surfaces a duplicate-email error from the server", async () => {
@@ -72,9 +72,9 @@ describe("Register", () => {
     );
   });
 
-  it("navigates to /login with a registration success flag", async () => {
+  it("navigates to /verify-email with registration state", async () => {
     const user = userEvent.setup();
-    vi.mocked(registerUser).mockResolvedValue(undefined as never);
+    vi.mocked(registerUser).mockResolvedValue({ message: "OTP sent" });
 
     renderRegister();
 
@@ -84,7 +84,6 @@ describe("Register", () => {
 
     await waitFor(() => {
       expect(registerUser).toHaveBeenCalledTimes(1);
-      // React Query passes a context object as the second argument.
       expect(vi.mocked(registerUser).mock.calls[0][0]).toEqual({
         name: "Ada Lovelace",
         email: "ada@example.com",
@@ -93,6 +92,6 @@ describe("Register", () => {
     });
 
     const stateEl = await screen.findByTestId("location-state");
-    expect(stateEl).toHaveTextContent('"registered":true');
+    expect(stateEl).toHaveTextContent("OTP sent");
   });
 });

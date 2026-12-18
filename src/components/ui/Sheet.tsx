@@ -17,7 +17,7 @@ export const SheetOverlay = forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-ink/40 data-[state=open]:animate-[overlayIn_0.2s_ease-out] data-[state=closed]:animate-[overlayOut_0.1s_ease-in] dark:bg-black/60",
+      "fixed inset-0 z-50 bg-ink/45 data-[state=open]:animate-[overlayIn_0.2s_ease-out] data-[state=closed]:animate-[overlayOut_0.1s_ease-in] dark:bg-ink/75",
       className
     )}
     {...props}
@@ -26,7 +26,7 @@ export const SheetOverlay = forwardRef<
 SheetOverlay.displayName = "SheetOverlay";
 
 const sheetVariants = cva(
-  "soft fixed z-50 gap-4 overflow-y-auto border-line/70 bg-card p-6 transition-transform dark:bg-card dark:border-line-dark/70",
+  "fixed z-50 gap-4 overflow-y-auto border-chrome-border bg-chrome-bg text-chrome-fg p-6 transition-transform",
   {
     variants: {
       side: {
@@ -54,7 +54,7 @@ export const SheetContent = forwardRef<ComponentRef<typeof DialogPrimitive.Conte
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-muted/60 hover:text-ink dark:text-ink-muted-dark dark:hover:text-ink-dark">
+        <DialogPrimitive.Close className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-sm text-chrome-muted transition-colors hover:bg-chrome-fg/10 hover:text-chrome-fg focus-visible:outline-chrome-accent">
           <X className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -78,7 +78,7 @@ export const SheetTitle = forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("font-serif text-lg font-semibold tracking-tight", className)}
+    className={cn("font-serif text-lg font-semibold tracking-tight text-chrome-fg", className)}
     {...props}
   />
 ));
@@ -90,7 +90,7 @@ export const SheetDescription = forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-ink-muted dark:text-ink-muted-dark", className)}
+    className={cn("text-sm text-chrome-muted", className)}
     {...props}
   />
 ));

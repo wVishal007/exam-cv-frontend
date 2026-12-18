@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import { Textarea } from "@/components/ui/Textarea";
 import { Label } from "@/components/ui/Label";
 import { Button } from "@/components/ui/Button";
+import { InlineMessage } from "@/components/ui/InlineMessage";
 
 const MAX_JD_CHARS = 5000;
 
@@ -20,11 +20,6 @@ interface ResumeUploadFormProps {
   actions?: ReactNode;
 }
 
-/**
- * The shared upload panel used by Analyze (single step) and Rewrite (wizard
- * step one): resume dropzone, optional job description with a character
- * counter, a labelled action button, and room for extra actions.
- */
 export function ResumeUploadForm({
   file,
   onFileSelect,
@@ -38,46 +33,30 @@ export function ResumeUploadForm({
   actions,
 }: ResumeUploadFormProps) {
   return (
-    <div className="flex flex-col gap-5">
-      <Field>
-        <Label id="resume-upload-label">Resume</Label>
+    <div className="flex flex-col gap-6">
+      <Field label="Resume PDF" htmlFor="resume-upload-label" hint="Upload the resume you want to check or rewrite.">
         <FileDropzone file={file} onFileSelect={onFileSelect} />
       </Field>
 
-      <Field>
-        <div className="flex items-baseline justify-between">
-          <Label htmlFor="job-description">Job description</Label>
-          <span className="font-mono text-xs text-ink-muted dark:text-ink-muted-dark" aria-live="polite">
-            {jobDescription.length.toLocaleString()} / {MAX_JD_CHARS.toLocaleString()}
-          </span>
-        </div>
+      <div className="border-t border-line dark:border-line-dark" />
+
+      <Field label="Job description" htmlFor="job-description" hint="Optional. Paste the role to get a job-match score and more specific suggestions." action={<span className="text-xs tabular-nums text-ink-muted dark:text-ink-muted-dark">{jobDescription.length}/{MAX_JD_CHARS}</span>}>
         <Textarea
           id="job-description"
-          rows={8}
-          maxLength={MAX_JD_CHARS}
           value={jobDescription}
           onChange={(e) => onJobDescriptionChange(e.target.value)}
-          placeholder="Paste the job posting to get a tailored match score…"
-          className="resize-none"
+          maxLength={MAX_JD_CHARS}
+          placeholder="Paste the job description here..."
+          rows={8}
         />
       </Field>
 
-      {error && (
-        <p role="alert" className="text-sm text-danger dark:text-danger-dark">
-          {error}
-        </p>
-      )}
+      {error && <InlineMessage tone="error">{error}</InlineMessage>}
 
       {(submitLabel || actions) && (
-        <div className="flex flex-col gap-2">
-          {submitLabel && (
-            <Button
-              type="button"
-              onClick={onSubmit}
-              disabled={disabled || !file}
-              loading={loading}
-              className="w-full"
-            >
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5 dark:border-line-dark">
+          {submitLabel && onSubmit && (
+            <Button onClick={onSubmit} loading={loading} disabled={disabled || !file}>
               {submitLabel}
             </Button>
           )}
@@ -88,6 +67,15 @@ export function ResumeUploadForm({
   );
 }
 
-function Field({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-1.5">{children}</div>;
+function Field({ label, htmlFor, hint, action, children }: { label: string; htmlFor?: string; hint?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-4">
+        <Label htmlFor={htmlFor}>{label}</Label>
+        {action}
+      </div>
+      {hint && <p className="max-w-[65ch] text-sm leading-relaxed text-ink-muted dark:text-ink-muted-dark">{hint}</p>}
+      {children}
+    </div>
+  );
 }

@@ -38,8 +38,8 @@ export async function rewriteResume(payload: {
   return data;
 }
 
-export async function getGeneratedResumePdf(resumeId: number): Promise<Blob> {
-  const response = await api.get(`/generated-resumes/${resumeId}/pdf`, {
+export async function getGeneratedResumePdf(newResumeId: number): Promise<Blob> {
+  const response = await api.get(`/generated-rewrites/${newResumeId}/pdf`, {
     responseType: "blob",
   });
 

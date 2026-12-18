@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-
 import type { RewriteResult } from "@/types";
 import { useRewriteResume, useTemplates, useGeneratedResumePdf } from "@/hooks/useResume";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -26,215 +25,87 @@ export function Rewrite() {
   const pdfMutation = useGeneratedResumePdf();
   useDocumentTitle("Rewrite");
 
-  // The object URL was previously only revoked at the start of the *next*
-  // generate, so navigating away with a PDF open leaked the blob for the
-  // lifetime of the page.
   useEffect(() => {
-    return () => {
-      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    };
+    return () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); };
   }, [pdfUrl]);
 
-  const selectedTemplate = templatesQuery.data?.find(
-    (template) => template.template_id === templateId
-  );
-
-  const canGenerate = Boolean(file && templateId);
-  const generating = rewriteMutation.isPending || pdfLoading;
-
   async function handleRewrite() {
-    if (!file || !templateId) return;
-
-    if (pdfUrl) {
-      URL.revokeObjectURL(pdfUrl);
-    }
-
+    if (!file || templateId === null) return;
+    // A new attempt must not leave the previous rewrite's result or preview
+    // visible if this attempt fails.
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     setPdfUrl(null);
-    setPdfLoading(false);
+    setResult(null);
     setRewriteError(null);
     setPdfError(null);
-
     try {
-      const data = await rewriteMutation.mutateAsync({
-        file,
-        jobDescription,
-        templateId,
-      });
+      const data = await rewriteMutation.mutateAsync({ file, jobDescription, templateId });
       setResult(data);
-
       setPdfLoading(true);
       try {
-        const pdfBlob = await pdfMutation.mutateAsync(data.resume_id);
-        setPdfUrl(URL.createObjectURL(pdfBlob));
-      } catch (pdfErr) {
-        setPdfError(
-          await getErrorMessage(
-            pdfErr,
-            "Your resume was generated, but the PDF could not be loaded."
-          )
-        );
+        const blob = await pdfMutation.mutateAsync(data.new_resume_id);
+        setPdfUrl((previous) => { if (previous) URL.revokeObjectURL(previous); return URL.createObjectURL(blob); });
+      } catch (err) {
+        setPdfError(await getErrorMessage(err, "The rewrite finished, but the PDF could not be loaded."));
       } finally {
         setPdfLoading(false);
       }
     } catch (err) {
-      setRewriteError(await getErrorMessage(err, "The rewrite failed. Please try again."));
+      setRewriteError(await getErrorMessage(err, "Something went wrong while rewriting. Try again."));
     }
   }
 
-  function handleOpenPdf() {
-    if (!pdfUrl) return;
-    window.open(pdfUrl, "_blank", "noopener,noreferrer");
-  }
-
-  function handleDownloadPdf() {
-    if (!pdfUrl) return;
-
-    const a = document.createElement("a");
-    a.href = pdfUrl;
-    a.download = downloadFileName();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-
-  function downloadFileName() {
-    const slug =
-      (selectedTemplate?.name ?? "resume")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "") || "resume";
-    const date = new Date().toISOString().slice(0, 10);
-    return `resume_${slug}_${date}.pdf`;
-  }
-
-  return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-        <PageHeader
-          title="Rewrite with a template"
-          description="Upload your resume, choose an ATS-safe design, and generate a polished PDF tailored to your target role."
-        />
-
-        <StepProgress
-          hasFile={Boolean(file)}
-          hasTemplate={Boolean(templateId)}
-          hasResult={Boolean(result)}
-          className="hidden lg:flex"
-        />
-      </div>
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(380px,0.8fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <UploadStep
-            file={file}
-            onFileSelect={setFile}
-            jobDescription={jobDescription}
-            onJobDescriptionChange={setJobDescription}
-          />
-
-          <TemplatePicker
-            templates={templatesQuery.data}
-            isLoading={templatesQuery.isLoading}
-            hasError={templatesQuery.isError}
-            onRetry={() => templatesQuery.refetch()}
-            templateId={templateId}
-            onSelect={setTemplateId}
-            search={templateSearch}
-            onSearchChange={setTemplateSearch}
-            onGenerate={handleRewrite}
-            canGenerate={canGenerate}
-            generating={generating}
-            generateError={rewriteError}
-            hasFile={Boolean(file)}
-          />
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <ResultPanel
-            result={result}
-            pdfUrl={pdfUrl}
-            pdfLoading={pdfLoading}
-            pdfError={pdfError}
-            onOpenPdf={handleOpenPdf}
-            onDownloadPdf={handleDownloadPdf}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StepProgress({
-  hasFile,
-  hasTemplate,
-  hasResult,
-  className = "",
-}: {
-  hasFile: boolean;
-  hasTemplate: boolean;
-  hasResult: boolean;
-  className?: string;
-}) {
   const steps = [
-    { number: 1, label: "Upload", complete: hasFile, active: !hasFile },
-    { number: 2, label: "Template", complete: hasTemplate, active: hasFile && !hasTemplate },
-    { number: 3, label: "Generate", complete: hasResult, active: hasFile && hasTemplate && !hasResult },
+    { num: 1, label: "Upload resume", done: !!file },
+    { num: 2, label: "Choose template", done: templateId !== null },
+    { num: 3, label: "Download PDF", done: !!result },
   ];
 
   return (
-    <div
-      aria-label="Progress"
-      className={`soft-inset-sm items-center gap-2 rounded-xl border border-transparent bg-card px-4 py-3 ${className}`}
-    >
-      {steps.map((step, index) => (
-        <div key={step.label} className="flex items-center gap-2">
-          <StepDot
-            number={step.number}
-            label={step.label}
-            complete={step.complete}
-            active={step.active}
-          />
-          {index < steps.length - 1 && (
-            <div className="h-px w-5 bg-line dark:bg-line-dark" />
-          )}
+    <div className="page-enter flex flex-col gap-7">
+      <PageHeader title="Rewrite a resume" description="Upload your resume, choose a template, and download a clean LaTeX PDF.">
+        <nav aria-label="Progress" className="border-t border-line pt-4 dark:border-line-dark">
+          <ol className="flex flex-wrap gap-x-6 gap-y-2">
+            {steps.map((step) => (
+              <li key={step.num} className="flex items-center gap-2 text-sm">
+                <span className={`margin-mark ${step.done ? "" : "border-line-strong text-ink-muted dark:border-line-strong-dark dark:text-ink-muted-dark"}`} aria-hidden="true">
+                  {step.done ? <Check className="h-3.5 w-3.5" /> : step.num}
+                </span>
+                <span className={step.done ? "font-medium text-ink dark:text-ink-dark" : "text-ink-muted dark:text-ink-muted-dark"}>
+                  {step.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted dark:text-ink-muted-dark">
+          <span className="inline-flex items-center gap-1 rounded-sm border border-accent bg-accent-soft px-2 py-0.5 font-medium text-accent dark:border-accent-dark dark:bg-accent-soft-dark dark:text-accent-dark">
+            Beta
+          </span>
+          <span>Unlimited credits during beta — analyze, rewrite, and run Deep Match without credit limits.</span>
         </div>
-      ))}
-    </div>
-  );
-}
+      </PageHeader>
 
-function StepDot({
-  number,
-  label,
-  complete,
-  active,
-}: {
-  number: number;
-  label: string;
-  complete: boolean;
-  active: boolean;
-}) {
-  const highlight = complete || active;
+      <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
+        <div className="flex flex-col gap-7">
+          <UploadStep file={file} onFileSelect={setFile} jobDescription={jobDescription} onJobDescriptionChange={setJobDescription} hasResult={!!result} />
+          <TemplatePicker
+            templates={templatesQuery.data}
+            isLoading={templatesQuery.isLoading}
+            error={templatesQuery.error}
+            selectedId={templateId}
+            onSelect={setTemplateId}
+            search={templateSearch}
+            onSearchChange={setTemplateSearch}
+            canRewrite={!!file && templateId !== null}
+            isPending={rewriteMutation.isPending}
+            errorMessage={rewriteError}
+            onRewrite={handleRewrite}
+          />
+        </div>
 
-  return (
-    <div
-      className={`flex items-center gap-2 whitespace-nowrap text-[11px] font-medium ${
-        highlight ? "text-accent dark:text-accent-dark" : "text-ink-muted dark:text-ink-muted-dark"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${
-          complete
-            ? "bg-accent text-white dark:bg-accent-dark"
-            : active
-              ? "bg-accent/10 text-accent dark:bg-accent-dark/10 dark:text-accent-dark"
-              : "bg-paper text-ink-muted dark:bg-paper-dark dark:text-ink-muted-dark"
-        }`}
-      >
-        {complete ? <Check className="h-3.5 w-3.5" /> : number}
-      </span>
-      <span className={complete ? "hidden sm:inline" : ""}>{label}</span>
+        <ResultPanel result={result} pdfUrl={pdfUrl} isLoading={rewriteMutation.isPending} pdfLoading={pdfLoading} pdfError={pdfError} />
+      </div>
     </div>
   );
 }

@@ -1,80 +1,154 @@
-import { Card, CardBody, CardHeader } from "./ui/Card";
-import { ScoreGauge } from "./ui/ScoreGauge";
-import type { ResumeAnalysis } from "../types";
+import type { ReactNode } from "react";
+import type { ResumeAnalysis } from "@/types";
+import { ScoreGauge } from "@/components/ui/ScoreGauge";
 
-function FeedbackList({ text }: { text: string }) {
-  const items = (text ?? "").split("\n\n").filter(Boolean);
-  if (!items.length) {
-    return (
-      <p className="text-sm text-ink-muted dark:text-ink-muted-dark">
-        No feedback was returned for this resume.
-      </p>
-    );
-  }
+interface AnalysisReportProps {
+  result: ResumeAnalysis | undefined;
+}
+
+function lines(value: string | null | undefined, fallback: string) {
+  if (!value) return [fallback];
+  const parts = value.split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
+  return parts.length ? parts : [fallback];
+}
+
+export function AnalysisReport({ result }: AnalysisReportProps) {
+  if (!result) return <IllustrativeReport />;
+
+  const scores = [result.ats_score, result.analysis_match_score];
+  const ready = scores.every((score) => Number.isFinite(score) && score >= 80);
+
   return (
-    <ol className="flex flex-col gap-4">
-      {items.map((item, i) => (
-        <li key={i} className="flex gap-3 text-sm leading-relaxed">
-          <span className="mt-0.5 font-mono text-xs text-ink-muted dark:text-ink-muted-dark">{String(i + 1).padStart(2, "0")}</span>
-          <span className="text-ink dark:text-ink-dark">{item}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-center gap-3 border-b-2 border-ink pb-4 dark:border-ink-dark">
+        <span className="verdict-stamp">{ready ? "READY" : "REVIEW"}</span>
+        <p className="text-sm font-medium text-ink dark:text-ink-dark">
+          {ready
+            ? "Both scores are strong. Check the rewrite before sending."
+            : "Review the marked notes below before sending."}
+        </p>
+      </div>
+
+      <div className="grid gap-7 border-b border-line py-6 dark:border-line-dark sm:grid-cols-2">
+        <ScoreGauge score={result.ats_score} label="ATS score" size={120} />
+        <ScoreGauge score={result.analysis_match_score} label="Job match" size={120} />
+      </div>
+
+      <ReportSection title="What works" mark="K" tone="good">
+        {lines(result.feedback, "No feedback available.").map((line, index) => (
+          <MarkedLine key={`feedback-${index}`} mark="K" tone="good">
+            {line}
+          </MarkedLine>
+        ))}
+      </ReportSection>
+
+      <ReportSection title="What to improve" mark="F" tone="warn">
+        {lines(result.suggestions, "No suggestions available.").map((line, index) => (
+          <MarkedLine key={`suggestion-${index}`} mark="F" tone="warn">
+            {line}
+          </MarkedLine>
+        ))}
+      </ReportSection>
+
+      <ReportSection title="Job description match" mark="M" tone="neutral" last>
+        {lines(result.job_vs_resume_analysis, "No job match analysis available.").map((line, index) => (
+          <MarkedLine key={`match-${index}`} mark="M" tone="neutral">
+            {line}
+          </MarkedLine>
+        ))}
+      </ReportSection>
+    </div>
   );
 }
 
-export function AnalysisReport({ analysis }: { analysis: ResumeAnalysis }) {
-  // `analysis_match_score` is a top-level field: graphs/nodes.py flattens the
-  // analyzer's nested structured output before returning it, leaving the prose
-  // in job_vs_resume_analysis as a plain string.
-  const matchScore = analysis.analysis_match_score;
-  const matchFeedback = analysis.job_vs_resume_analysis;
-
+function ReportSection({
+  title,
+  mark,
+  tone,
+  last,
+  children,
+}: {
+  title: string;
+  mark: string;
+  tone: "good" | "warn" | "neutral";
+  last?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-6 animate-[fadeIn_0.4s_ease-out]">
-      <Card>
-        <CardBody className="flex flex-col items-center gap-8 py-8 sm:flex-row sm:justify-around">
-          <ScoreGauge score={analysis.ats_score} label="ATS compatibility" />
-          <ScoreGauge score={matchScore} label="Job description match" />
-        </CardBody>
-      </Card>
+    <section className={last ? "pt-6" : "border-b border-line py-6 dark:border-line-dark"}>
+      <div className="mb-4 flex items-center gap-3">
+        <span className={`margin-mark ${tone === "warn" ? "warn" : ""}`} aria-hidden="true">
+          {mark}
+        </span>
+        <h3 className="font-serif text-xl font-semibold tracking-tight text-ink dark:text-ink-dark">
+          {title}
+        </h3>
+      </div>
+      <div className="max-w-[70ch] space-y-3">{children}</div>
+    </section>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <h2 className="font-serif text-base font-semibold">Feedback</h2>
-        </CardHeader>
-        <CardBody>
-          <FeedbackList text={analysis.feedback} />
-        </CardBody>
-      </Card>
+function MarkedLine({
+  mark,
+  tone,
+  children,
+}: {
+  mark: string;
+  tone: "good" | "warn" | "neutral";
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 border-b border-line/70 pb-3 last:border-0 dark:border-line-dark/70">
+      <span className={`margin-mark ${tone === "warn" ? "warn" : ""}`} aria-hidden="true">
+        {mark}
+      </span>
+      <p className="text-sm leading-relaxed text-ink dark:text-ink-dark">{children}</p>
+    </div>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <h2 className="font-serif text-base font-semibold">Job description match</h2>
-        </CardHeader>
-        <CardBody>
-          {matchFeedback ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-ink dark:text-ink-dark">
-              {matchFeedback}
-            </p>
-          ) : (
-            <p className="text-sm text-ink-muted dark:text-ink-muted-dark">
-              No job description analysis was returned for this resume.
-            </p>
-          )}
-        </CardBody>
-      </Card>
+function IllustrativeReport() {
+  return (
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-center gap-3 border-b-2 border-ink pb-4 dark:border-ink-dark">
+        <span className="verdict-stamp">SAMPLE</span>
+        <p className="text-sm font-medium text-ink dark:text-ink-dark">
+          Illustrative report. These marks are synthetic, not your results.
+        </p>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <h2 className="font-serif text-base font-semibold">Suggestions</h2>
-        </CardHeader>
-        <CardBody>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-ink dark:text-ink-dark">
-            {analysis.suggestions}
-          </p>
-        </CardBody>
-      </Card>
+      <div className="grid gap-7 border-b border-line py-6 dark:border-line-dark sm:grid-cols-2">
+        <ScoreGauge score={78} label="ATS score" size={120} />
+        <ScoreGauge score={64} label="Job match" size={120} />
+      </div>
+
+      <ReportSection title="What works" mark="K" tone="good">
+        <MarkedLine mark="K" tone="good">
+          Project bullets show scope and outcomes a reader can scan.
+        </MarkedLine>
+        <MarkedLine mark="K" tone="good">
+          Section order survives ATS parsing.
+        </MarkedLine>
+      </ReportSection>
+
+      <ReportSection title="What to improve" mark="F" tone="warn">
+        <MarkedLine mark="F" tone="warn">
+          Add role terms like design systems, SQL, and stakeholder research where you actually used them.
+        </MarkedLine>
+        <MarkedLine mark="F" tone="warn">
+          Move email, phone, and portfolio into the first third of the page.
+        </MarkedLine>
+      </ReportSection>
+
+      <ReportSection title="Next action" mark="M" tone="neutral" last>
+        <MarkedLine mark="M" tone="neutral">
+          Rewrite with a clean template and download the PDF.
+        </MarkedLine>
+        <p className="text-xs text-ink-muted dark:text-ink-muted-dark">
+          Synthetic example for demonstration only. Upload a resume to see your report.
+        </p>
+      </ReportSection>
     </div>
   );
 }

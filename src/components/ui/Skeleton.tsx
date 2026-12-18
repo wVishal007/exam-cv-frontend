@@ -2,5 +2,5 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("soft-inset-sm animate-pulse rounded-xl bg-muted/60", className)} {...props} />;
+  return <div className={cn("animate-pulse rounded-sm bg-muted dark:bg-muted-dark", className)} {...props} />;
 }

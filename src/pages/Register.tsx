@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-
 import { registerUser } from "@/api/auth";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getErrorMessage } from "@/lib/axios";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
+import { InlineMessage } from "@/components/ui/InlineMessage";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -19,147 +20,73 @@ export function Register() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-
   const navigate = useNavigate();
   useDocumentTitle("Create account");
 
   const mutation = useMutation({
     mutationFn: registerUser,
-    onSuccess: () => navigate("/login", { state: { registered: true } }),
+    onSuccess: (data) => {
+      navigate("/verify-email", {
+        state: {
+          email: email.trim(),
+          message: data.message || "We sent a verification code to your email.",
+        },
+      });
+    },
     onError: async (err) => {
-      setError(await getErrorMessage(err, "Could not create your account."));
+      setError(await getErrorMessage(err, "Could not create your account. Try again."));
     },
   });
-
-  const passwordTooShort = password.length > 0 && password.length < MIN_PASSWORD_LENGTH;
-  const passwordsDiffer =
-    confirmPassword.length > 0 && password !== confirmPassword;
-
-  const canSubmit =
-    name.trim() !== "" &&
-    email.trim() !== "" &&
-    password.length >= MIN_PASSWORD_LENGTH &&
-    password === confirmPassword &&
-    !mutation.isPending;
-
-  function clearError() {
-    setError(null);
-  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    mutation.mutate({ name, email, password });
+    if (password !== confirmPassword) { setError("Passwords do not match."); return; }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+      return;
+    }
+    mutation.mutate({ name: name.trim(), email: email.trim(), password });
   }
 
   return (
-    <AuthShell title="Create your account" subtitle="Takes less than a minute.">
+    <AuthShell title="Create your account" subtitle="Make an account to analyze resumes, save reports, and download rewritten PDFs.">
       <Card>
-        <CardBody>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="register-name">Full name</Label>
-              <Input
-                id="register-name"
-                autoComplete="name"
-                required
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  clearError();
-                }}
-              />
+        <CardBody className="p-6 sm:p-7">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+            {error && <InlineMessage tone="error">{error}</InlineMessage>}
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="name">Name</Label>
+              <Input id="name" type="text" autoComplete="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="register-email">Email</Label>
-              <Input
-                id="register-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  clearError();
-                }}
-              />
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" autoComplete="email" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="register-password">Password</Label>
-              <Input
-                id="register-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={MIN_PASSWORD_LENGTH}
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearError();
-                }}
-                aria-invalid={passwordTooShort || undefined}
-                aria-describedby="register-password-hint"
-              />
-              <span
-                id="register-password-hint"
-                className="text-xs text-ink-muted dark:text-ink-muted-dark"
-              >
-                At least {MIN_PASSWORD_LENGTH} characters.
-              </span>
-              {passwordTooShort && (
-                <p role="alert" className="text-xs text-danger dark:text-danger-dark">
-                  Password must be at least {MIN_PASSWORD_LENGTH} characters.
-                </p>
-              )}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="password">Password</Label>
+              <PasswordInput id="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
+              <p className="text-xs text-ink-muted dark:text-ink-muted-dark">Use at least 8 characters.</p>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="register-confirm-password">Confirm password</Label>
-              <Input
-                id="register-confirm-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  clearError();
-                }}
-                aria-invalid={passwordsDiffer || undefined}
-              />
-              {passwordsDiffer && (
-                <p role="alert" className="text-xs text-danger dark:text-danger-dark">
-                  Passwords do not match.
-                </p>
-              )}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="confirmPassword">Confirm password</Label>
+              <PasswordInput id="confirmPassword" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Type your password again" />
             </div>
 
-            {error && (
-              <p role="alert" className="text-sm text-danger dark:text-danger-dark">
-                {error}
-              </p>
-            )}
-
-            <Button
-              type="submit"
-              loading={mutation.isPending}
-              disabled={!canSubmit}
-              className="mt-2 w-full"
-            >
-              {mutation.isPending ? "Creating account…" : "Create account"}
+            <Button type="submit" loading={mutation.isPending} className="mt-1 w-full">
+              Create account
             </Button>
           </form>
+
+          <p className="mt-6 text-sm text-ink-muted dark:text-ink-muted-dark">
+            Already have an account? <Link to="/login" className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink dark:text-ink-dark dark:decoration-line-strong-dark dark:hover:decoration-ink-dark">Sign in</Link>
+          </p>
         </CardBody>
       </Card>
-
-      <p className="mt-6 text-center text-sm text-ink-muted dark:text-ink-muted-dark">
-        Already have an account?{" "}
-        <Link to="/login" className="text-accent dark:text-accent-dark">
-          Sign in
-        </Link>
-      </p>
     </AuthShell>
   );
 }
