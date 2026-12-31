@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
 import type { RewriteResult } from "@/types";
+import { AskCoachLink } from "@/components/coach/AskCoachLink";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { InlineMessage } from "@/components/ui/InlineMessage";
@@ -42,6 +43,12 @@ export function ResultPanel({ result, pdfUrl, isLoading, pdfLoading, pdfError }:
               </div>
             </div>
 
+            {result.analysis_reused && (
+              <p className="border-l-2 border-accent pl-3 text-xs text-ink-muted dark:border-accent-dark dark:text-ink-muted-dark">
+                Saved analysis reused — no extra analysis call.
+              </p>
+            )}
+
             {pdfLoading && <InlineMessage tone="info">Loading PDF preview...</InlineMessage>}
             {pdfError && <InlineMessage tone="error">{pdfError}</InlineMessage>}
 
@@ -61,6 +68,8 @@ export function ResultPanel({ result, pdfUrl, isLoading, pdfLoading, pdfError }:
                 </p>
               </div>
             )}
+
+            <AskCoachLink resumeId={result.resume_id} />
           </>
         ) : (
           <div className="flex min-h-[320px] flex-col items-center justify-center rounded-sm border border-dashed border-line-strong px-6 py-14 text-center dark:border-line-strong-dark">

@@ -125,3 +125,36 @@ export interface DeepMatchResult {
   low_priority_issues: string[];
   recommended_positioning: string;
 }
+
+/** One cited knowledge-base chunk returned by POST /chat. */
+export interface ChatSource {
+  chunk_id: number;
+  title: string;
+  source: string;
+}
+
+/** One row of GET /chat/sessions/{session_id}/messages. */
+export interface ChatMessage {
+  message_id: number;
+  role: "user" | "assistant";
+  content: string;
+  verdict: string;
+  sources: ChatSource[];
+  created_at: string;
+}
+
+/** One row of GET /chat/sessions. */
+export interface ChatSession {
+  session_id: number;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Response of POST /chat. */
+export interface ChatReply {
+  session_id: number;
+  answer: string;
+  verdict: string;
+  sources: ChatSource[];
+}

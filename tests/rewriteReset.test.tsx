@@ -80,4 +80,38 @@ describe("Rewrite retry", () => {
     expect(screen.queryByText("PDF preview")).not.toBeInTheDocument();
     expect(rewriteMock).toHaveBeenCalledTimes(2);
   });
+
+  it("reuses the saved analysis when navigating from Analyze", async () => {
+    const user = userEvent.setup();
+    const rewriteMock = vi.fn().mockResolvedValue({ ...successfulRewrite, analysis_reused: true });
+    vi.mocked(useRewriteResume).mockReturnValue({
+      mutateAsync: rewriteMock,
+      isPending: false,
+    } as never);
+
+    renderApp(<Rewrite />, {
+      route: "/app/rewrite",
+      state: { analysisId: 5, sourceResumeId: 42, jobDescription: "Python, FastAPI" },
+    });
+
+    expect(screen.getByText("Saved analysis ready to reuse")).toBeInTheDocument();
+    expect(screen.getByLabelText("Job description")).toHaveValue("Python, FastAPI");
+
+    const fileInput = document.querySelector('input[type="file"]');
+    if (!fileInput) throw new Error("file input not rendered");
+    await user.upload(fileInput, new File(["%PDF-1.4"], "resume.pdf", { type: "application/pdf" }));
+    await user.click(screen.getByRole("button", { name: "Select Ink rule template" }));
+    await user.click(screen.getByRole("button", { name: "Rewrite resume" }));
+
+    await waitFor(() => {
+      expect(rewriteMock).toHaveBeenCalledWith({
+        file: expect.any(File),
+        jobDescription: "Python, FastAPI",
+        templateId: 3,
+        analysisId: 5,
+        sourceResumeId: 42,
+      });
+    });
+    expect(await screen.findByText(/Saved analysis reused/)).toBeInTheDocument();
+  });
 });

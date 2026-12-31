@@ -11,6 +11,7 @@ import {
   fetchTemplates,
   getGeneratedResumePdf,
   rewriteResume,
+  runDeepMatch,
 } from "../api/resume";
 
 
@@ -76,5 +77,12 @@ export function useRewriteResume() {
         queryKey: ["analysis-history"],
       });
     },
+  });
+}
+
+
+export function useDeepMatch() {
+  return useMutation({
+    mutationFn: runDeepMatch,
   });
 }

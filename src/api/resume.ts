@@ -3,6 +3,7 @@ import { api } from "../lib/axios";
 import type {
   ResumeAnalysis,
   ResumeRecord,
+  DeepMatchResult,
   RewriteHistoryRecord,
   RewriteResult,
   TemplateOption,
@@ -26,14 +27,37 @@ export async function rewriteResume(payload: {
   file: File;
   jobDescription: string;
   templateId: number;
+  analysisId?: number;
+  sourceResumeId?: number;
 }): Promise<RewriteResult> {
   const form = new FormData();
 
   form.append("file", payload.file);
   form.append("job_description", payload.jobDescription || "");
   form.append("template_id", String(payload.templateId));
+  if (payload.analysisId) {
+    form.append("analysis_id", String(payload.analysisId));
+    form.append("source_resume_id", String(payload.sourceResumeId ?? 0));
+  }
 
   const { data } = await api.post<RewriteResult>("/rewrite_resume", form);
+
+  return data;
+}
+
+/** Opt-in detailed JD analysis; reuses stored resume text via analysis_id. */
+export async function runDeepMatch(payload: {
+  file?: File;
+  analysisId?: number;
+  jobDescription: string;
+}): Promise<DeepMatchResult> {
+  const form = new FormData();
+
+  if (payload.file) form.append("file", payload.file);
+  if (payload.analysisId) form.append("analysis_id", String(payload.analysisId));
+  form.append("job_description", payload.jobDescription);
+
+  const { data } = await api.post<DeepMatchResult>("/deep_match", form);
 
   return data;
 }

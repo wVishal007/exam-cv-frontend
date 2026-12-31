@@ -7,6 +7,7 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { RequireAuth } from "./components/guards/RequireAuth";
 import { RedirectIfAuthed } from "./components/guards/RedirectIfAuthed";
 import { AppLayout } from "./components/layout/AppLayout";
+import { ToastProvider } from "./components/ui/Toast";
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
@@ -19,6 +20,11 @@ import { Contact } from "./pages/Contact";
 import { Analyze } from "./pages/Analyze";
 import { Rewrite } from "./pages/Rewrite";
 import { History } from "./pages/History";
+import { Coach } from "./pages/Coach";
+import { JobsSearchPage } from "./pages/JobsSearchPage";
+import { JobDetailPage } from "./pages/JobDetailPage";
+import { SavedSearchesPage } from "./pages/SavedSearchesPage";
+import { NewSearchPage } from "./pages/NewSearchPage";
 import { NotFound } from "./pages/NotFound";
 
 export default function App() {
@@ -27,8 +33,9 @@ export default function App() {
       <ThemeProvider>
         <BrowserRouter>
           <AuthProvider>
-            <ScrollToTop />
-            <Routes>
+            <ToastProvider>
+              <ScrollToTop />
+              <Routes>
               <Route path="/" element={<Landing />} />
 
               <Route element={<RedirectIfAuthed />}>
@@ -49,11 +56,18 @@ export default function App() {
                   <Route path="analyze" element={<Analyze />} />
                   <Route path="rewrite" element={<Rewrite />} />
                   <Route path="history" element={<History />} />
+                  <Route path="coach" element={<Coach />} />
+                  <Route path="jobs" element={<JobsSearchPage />} />
+                  <Route path="jobs/:id" element={<JobDetailPage />} />
+                  <Route path="jobs/saved" element={<SavedSearchesPage />} />
+                  <Route path="jobs/saved/new" element={<NewSearchPage />} />
+                  <Route path="jobs/saved/:id" element={<SavedSearchesPage />} />
                 </Route>
               </Route>
 
               <Route path="*" element={<NotFound />} />
             </Routes>
+          </ToastProvider>
           </AuthProvider>
         </BrowserRouter>
       </ThemeProvider>

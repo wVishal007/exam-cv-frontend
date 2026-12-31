@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Check } from "lucide-react";
 import type { RewriteResult } from "@/types";
 import { useRewriteResume, useTemplates, useGeneratedResumePdf } from "@/hooks/useResume";
@@ -8,10 +9,19 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { UploadStep } from "@/components/rewrite/UploadStep";
 import { TemplatePicker } from "@/components/rewrite/TemplatePicker";
 import { ResultPanel } from "@/components/rewrite/ResultPanel";
+import { Button } from "@/components/ui/Button";
+
+interface ReuseState {
+  analysisId?: number;
+  sourceResumeId?: number;
+  jobDescription?: string;
+}
 
 export function Rewrite() {
+  const location = useLocation();
+  const incoming = (location.state ?? {}) as ReuseState;
   const [file, setFile] = useState<File | null>(null);
-  const [jobDescription, setJobDescription] = useState("");
+  const [jobDescription, setJobDescription] = useState(incoming.jobDescription ?? "");
   const [templateId, setTemplateId] = useState<number | null>(null);
   const [templateSearch, setTemplateSearch] = useState("");
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -19,6 +29,9 @@ export function Rewrite() {
   const [rewriteError, setRewriteError] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [result, setResult] = useState<RewriteResult | null>(null);
+  const [reuse, setReuse] = useState<{ analysisId: number; sourceResumeId: number } | null>(
+    incoming.analysisId ? { analysisId: incoming.analysisId, sourceResumeId: incoming.sourceResumeId ?? 0 } : null
+  );
 
   const templatesQuery = useTemplates();
   const rewriteMutation = useRewriteResume();
@@ -39,7 +52,13 @@ export function Rewrite() {
     setRewriteError(null);
     setPdfError(null);
     try {
-      const data = await rewriteMutation.mutateAsync({ file, jobDescription, templateId });
+      const data = await rewriteMutation.mutateAsync({
+        file,
+        jobDescription,
+        templateId,
+        analysisId: reuse?.analysisId,
+        sourceResumeId: reuse?.sourceResumeId,
+      });
       setResult(data);
       setPdfLoading(true);
       try {
@@ -88,6 +107,22 @@ export function Rewrite() {
 
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
         <div className="flex flex-col gap-7">
+          {reuse && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-accent bg-accent-soft px-4 py-3 dark:border-accent-dark dark:bg-accent-soft-dark">
+              <div className="flex items-center gap-3">
+                <span className="margin-mark shrink-0" aria-hidden="true">A</span>
+                <div>
+                  <p className="text-sm font-medium text-ink dark:text-ink-dark">Saved analysis ready to reuse</p>
+                  <p className="text-xs text-ink-muted dark:text-ink-muted-dark">
+                    Upload the exact same resume to skip re-analysis.
+                  </p>
+                </div>
+              </div>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setReuse(null)}>
+                Don&apos;t reuse
+              </Button>
+            </div>
+          )}
           <UploadStep file={file} onFileSelect={setFile} jobDescription={jobDescription} onJobDescriptionChange={setJobDescription} hasResult={!!result} />
           <TemplatePicker
             templates={templatesQuery.data}

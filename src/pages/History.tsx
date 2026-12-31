@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FileStack } from "lucide-react";
 import { useAnalysisHistory, useRewriteHistory, useGeneratedResumePdf } from "@/hooks/useResume";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getErrorMessage } from "@/lib/axios";
+import { AskCoachLink } from "@/components/coach/AskCoachLink";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
@@ -85,7 +85,7 @@ export function History() {
 
       {isEmpty && (
         <EmptyState
-          icon={<FileStack className="h-5 w-5" aria-hidden="true" />}
+          variant="default"
           title="No history yet"
           description="When you analyze or rewrite a resume, it will show up here."
           action={<div className="flex flex-wrap items-center justify-center gap-3"><Button asChild><Link to="/app/analyze">Analyze a resume</Link></Button><Button asChild variant="secondary"><Link to="/app/rewrite">Rewrite a resume</Link></Button></div>}
@@ -116,6 +116,7 @@ export function History() {
                       <div className="flex flex-col gap-1">
                         <span className="font-medium text-ink dark:text-ink-dark">{record.file_name}</span>
                         <span className="text-xs tabular-nums text-ink-muted dark:text-ink-muted-dark">#{record.resume_id}</span>
+                        <AskCoachLink resumeId={record.resume_id} label="Ask the coach" className="mt-1 text-xs" />
                       </div>
                     </TableCell>
                     <TableCell className="text-ink-muted dark:text-ink-muted-dark">{formatDate(record.analysis_created_at)}</TableCell>
@@ -165,9 +166,12 @@ export function History() {
                     <div><p className="text-ink-muted dark:text-ink-muted-dark">ATS score</p><p className="mt-1 font-medium"><Score value={record.ats_score} /></p></div>
                     <div><p className="text-ink-muted dark:text-ink-muted-dark">Job match</p><p className="mt-1 font-medium"><Score value={record.analysis_match_score} /></p></div>
                   </div>
-                  <Button variant="secondary" disabled={downloadingId === record.new_resume_id} onClick={() => handleDownload(record.new_resume_id, record.file_name)}>
-                    {downloadingId === record.new_resume_id ? "Downloading..." : "Download PDF"}
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Button variant="secondary" disabled={downloadingId === record.new_resume_id} onClick={() => handleDownload(record.new_resume_id, record.file_name)}>
+                      {downloadingId === record.new_resume_id ? "Downloading..." : "Download PDF"}
+                    </Button>
+                    <AskCoachLink resumeId={record.resume_id} label="Ask the coach" className="text-xs" />
+                  </div>
                 </CardBody>
               </Card>
               );

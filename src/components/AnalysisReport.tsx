@@ -1,9 +1,17 @@
 import type { ReactNode } from "react";
-import type { ResumeAnalysis } from "@/types";
+import type { DeepMatchResult, ResumeAnalysis } from "@/types";
+import { AskCoachLink } from "@/components/coach/AskCoachLink";
+import { DeepMatchPanel } from "@/components/DeepMatchPanel";
+import { Button } from "@/components/ui/Button";
 import { ScoreGauge } from "@/components/ui/ScoreGauge";
 
 interface AnalysisReportProps {
   result: ResumeAnalysis | undefined;
+  deepMatch?: DeepMatchResult | null;
+  deepMatchPending?: boolean;
+  onDeepMatch?: () => void;
+  onDismissDeepMatch?: () => void;
+  onRewriteWithAnalysis?: () => void;
 }
 
 function lines(value: string | null | undefined, fallback: string) {
@@ -12,7 +20,14 @@ function lines(value: string | null | undefined, fallback: string) {
   return parts.length ? parts : [fallback];
 }
 
-export function AnalysisReport({ result }: AnalysisReportProps) {
+export function AnalysisReport({
+  result,
+  deepMatch,
+  deepMatchPending = false,
+  onDeepMatch,
+  onDismissDeepMatch,
+  onRewriteWithAnalysis,
+}: AnalysisReportProps) {
   if (!result) return <IllustrativeReport />;
 
   const scores = [result.ats_score, result.analysis_match_score];
@@ -57,6 +72,28 @@ export function AnalysisReport({ result }: AnalysisReportProps) {
           </MarkedLine>
         ))}
       </ReportSection>
+
+      {deepMatch && <DeepMatchPanel result={deepMatch} onDismiss={onDismissDeepMatch} />}
+
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5 dark:border-line-dark">
+        {result.has_job_description && onDeepMatch && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            loading={deepMatchPending}
+            onClick={onDeepMatch}
+          >
+            {deepMatch ? "Refresh Deep Match" : "Run Deep Match"}
+          </Button>
+        )}
+        {onRewriteWithAnalysis && (
+          <Button type="button" variant="secondary" size="sm" onClick={onRewriteWithAnalysis}>
+            Rewrite using this analysis
+          </Button>
+        )}
+        <AskCoachLink resumeId={result.resume_id} />
+      </div>
     </div>
   );
 }

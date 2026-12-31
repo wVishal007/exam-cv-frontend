@@ -1,19 +1,30 @@
 import { useState } from "react";
-import { useAnalyzeResume } from "@/hooks/useResume";
+import { useNavigate } from "react-router-dom";
+import type { DeepMatchResult } from "@/types";
+import { useAnalyzeResume, useDeepMatch } from "@/hooks/useResume";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { getErrorMessage } from "@/lib/axios";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ResumeUploadForm } from "@/components/ResumeUploadForm";
 import { AnalysisReport } from "@/components/AnalysisReport";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
+import { InlineMessage } from "@/components/ui/InlineMessage";
 import { LongTaskProgress } from "@/components/ui/LongTaskProgress";
 
 export function Analyze() {
   const [file, setFile] = useState<File | null>(null);
   const [jobDescription, setJobDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [deepMatchState, setDeepMatchState] = useState<{ analysisId: number; result: DeepMatchResult } | null>(null);
+  const [deepMatchErrorState, setDeepMatchErrorState] = useState<{ analysisId: number; message: string } | null>(null);
   const mutation = useAnalyzeResume();
+  const deepMatchMutation = useDeepMatch();
+  const navigate = useNavigate();
   useDocumentTitle("Analyze");
+
+  const analysisId = mutation.data?.analysis_id ?? null;
+  const deepMatch = deepMatchState?.analysisId === analysisId ? deepMatchState.result : null;
+  const deepMatchError = deepMatchErrorState?.analysisId === analysisId ? deepMatchErrorState.message : null;
 
   async function handleAnalyze() {
     if (!file) return;
@@ -23,6 +34,35 @@ export function Analyze() {
     } catch (err) {
       setError(await getErrorMessage(err, "Something went wrong while analyzing. Try again."));
     }
+  }
+
+  async function handleDeepMatch() {
+    const currentAnalysisId = mutation.data?.analysis_id;
+    if (!currentAnalysisId || !jobDescription.trim()) return;
+    setDeepMatchErrorState(null);
+    try {
+      const result = await deepMatchMutation.mutateAsync({
+        analysisId: currentAnalysisId,
+        jobDescription,
+      });
+      setDeepMatchState({ analysisId: currentAnalysisId, result });
+    } catch (err) {
+      setDeepMatchErrorState({
+        analysisId: currentAnalysisId,
+        message: await getErrorMessage(err, "Deep Match did not finish. Try again."),
+      });
+    }
+  }
+
+  function handleRewriteWithAnalysis() {
+    if (!mutation.data) return;
+    navigate("/app/rewrite", {
+      state: {
+        analysisId: mutation.data.analysis_id,
+        sourceResumeId: mutation.data.resume_id,
+        jobDescription,
+      },
+    });
   }
 
   return (
@@ -81,7 +121,17 @@ export function Analyze() {
                   className="mx-auto mt-10 max-w-md"
                 />
               ) : (
-                <AnalysisReport result={mutation.data} />
+                <>
+                  {deepMatchError && <InlineMessage tone="error">{deepMatchError}</InlineMessage>}
+                  <AnalysisReport
+                    result={mutation.data}
+                    deepMatch={deepMatch}
+                    deepMatchPending={deepMatchMutation.isPending}
+                    onDeepMatch={() => void handleDeepMatch()}
+                    onDismissDeepMatch={() => setDeepMatchState(null)}
+                    onRewriteWithAnalysis={mutation.data ? handleRewriteWithAnalysis : undefined}
+                  />
+                </>
               )}
             </CardBody>
           </Card>

@@ -30,7 +30,15 @@ export function renderApp(ui: ReactElement, options: RenderAppOptions = {}) {
     return (
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <MemoryRouter initialEntries={[{ pathname: route, state }]}>
+          <MemoryRouter
+            initialEntries={[
+              {
+                pathname: route.split("?")[0],
+                search: route.includes("?") ? `?${route.split("?")[1]}` : "",
+                state,
+              },
+            ]}
+          >
             <AuthProvider>{children}</AuthProvider>
           </MemoryRouter>
         </ThemeProvider>
