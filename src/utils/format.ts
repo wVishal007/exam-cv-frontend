@@ -72,3 +72,13 @@ export function getBoardLabel(board: string): string {
 export function getRemoteLabel(remote: boolean): string {
   return remote ? 'Remote' : 'On-site'
 }
+export function formatFrequency(frequency: string): string {
+  switch (frequency) {
+    case '6h':
+      return 'Every 6 hours'
+    case '24h':
+      return 'Every 24 hours'
+    default:
+      return frequency
+  }
+}

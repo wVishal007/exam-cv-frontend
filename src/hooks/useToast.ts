@@ -1,25 +1,25 @@
-import { useToast as useToastContext } from '@/components/ui/ToastContext';
+import { useToastContext } from "@/hooks/useToastContext";
 
-// Re-export the context hook
-export { useToastContext as useToast };
+export function useToast() {
+  return useToastContext();
+}
 
-// Convenience hooks
 export function useSuccessToast() {
   const { addToast } = useToastContext();
-  return (title: string, message?: string) => addToast({ type: 'success', title, message });
+  return (title: string, message?: string) => addToast({ type: "success", title, message });
 }
 
 export function useErrorToast() {
   const { addToast } = useToastContext();
-  return (title: string, message?: string) => addToast({ type: 'error', title, message });
+  return (title: string, message?: string) => addToast({ type: "error", title, message });
 }
 
 export function useInfoToast() {
   const { addToast } = useToastContext();
-  return (title: string, message?: string) => addToast({ type: 'info', title, message });
+  return (title: string, message?: string) => addToast({ type: "info", title, message });
 }
 
 export function useWarningToast() {
   const { addToast } = useToastContext();
-  return (title: string, message?: string) => addToast({ type: 'warning', title, message });
+  return (title: string, message?: string) => addToast({ type: "warning", title, message });
 }

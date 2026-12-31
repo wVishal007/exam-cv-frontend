@@ -1,3 +1,14 @@
-export { ToastProvider } from './ToastContext';
-export { useToast } from '@/hooks/useToast';
-export { useSuccessToast, useErrorToast, useInfoToast, useWarningToast } from '@/hooks/useToast';
+import type { ReactNode } from "react";
+import { ToastProvider as ToastContextProvider } from "./ToastContext";
+import { ToastContainer } from "./ToastContainer";
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  return (
+    <ToastContextProvider>
+      {children}
+      <ToastContainer />
+    </ToastContextProvider>
+  );
+}
+
+export { useToast, useSuccessToast, useErrorToast, useInfoToast, useWarningToast } from "@/hooks/useToast";

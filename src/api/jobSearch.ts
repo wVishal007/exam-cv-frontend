@@ -53,9 +53,20 @@ export const jobSearchApi = {
   },
 
   async getAllListings(filters: JobFilters): Promise<JobListingsResponse> {
-    const { data } = await api.get<JobListingsResponse>('/job-searches/listings/all', {
-      params: filters,
-    });
+    const params: Record<string, string | number | boolean> = {
+      page: filters.page,
+      per_page: filters.per_page,
+    };
+    if (filters.keywords) params.keywords = filters.keywords;
+    if (filters.location) params.location = filters.location;
+    if (filters.remote !== undefined) params.remote = filters.remote;
+    if (filters.job_type) params.job_type = filters.job_type;
+    if (filters.board) params.board = filters.board;
+    if (filters.skills && filters.skills.length > 0) params.skills = filters.skills.join(',');
+    if (filters.salary_min !== undefined) params.salary_min = filters.salary_min;
+    if (filters.salary_max !== undefined) params.salary_max = filters.salary_max;
+
+    const { data } = await api.get<JobListingsResponse>('/job-searches/listings/all', { params });
     return data;
   },
 
